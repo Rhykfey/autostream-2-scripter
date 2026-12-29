@@ -1,0 +1,43 @@
+name: AutoStream Scripter Pipeline
+
+on:
+  repository_dispatch:
+    types: [start_scripting]
+  workflow_dispatch:
+    inputs:
+      project_id:
+        required: true
+        type: string
+      analysis_json:
+        required: false
+        default: "{}"
+        type: string
+      gdrive_folder_id:
+        required: false
+        default: ""
+        type: string
+
+jobs:
+  script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Scripter
+        env:
+          PROJECT_ID: ${{ github.event.client_payload.project_id || inputs.project_id }}
+          ANALYSIS_JSON: ${{ toJson(github.event.client_payload.analysis_json) || inputs.analysis_json }}
+          GDRIVE_FOLDER_ID: ${{ github.event.client_payload.gdrive_folder_id || inputs.gdrive_folder_id }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+        run: python src/scripter.py
